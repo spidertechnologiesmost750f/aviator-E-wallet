@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>E‑Wallet Prototype</title>
+    <style>
+      /* Base */
+      :root {
+        --bg: #f6f8fb;
+        --panel: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --primary: #2563eb; /* blue */
+        --primary-600: #1d4ed8;
+        --accent: #10b981;  /* green */
+        --danger: #ef4444;
+        --border: #e5e7eb;
+        --ring: rgba(37, 99, 235, 0.15);
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+        line-height: 1.5;
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      /* Header */
+      .app-header {
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .logo {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        border-radius: 10px;
+        color: white;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+      }
+      .brand h1 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: white;
+        color: var(--text);
+        padding: 8px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: box-shadow 0.15s ease, transform 0.02s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      .btn:hover { box-shadow: 0 0 0 6px var(--ring); }
+      .btn:active { transform: translateY(1px); }
+      .btn.primary {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+      }
+      .btn.primary:hover { background: var(--primary-600); border-color: var(--primary-600); }
+      .btn.ghost { background: transparent; }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        background: #eef2ff;
+        color: #3730a3;
+        border: 1px solid #e0e7ff;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+
+      /* Layout */
+      .grid {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 20px;
+      }
+      @media (max-width: 900px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+      }
+      .card h3 {
+        margin: 0 0 10px 0;
+        font-size: 16px;
+      }
+      .muted { color: var(--muted); }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      label { font-size: 13px; color: var(--muted); }
+      input[type="text"], input[type="number"] {
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: white;
+        outline: none;
+        transition: box-shadow 0.15s ease, border-color 0.15s ease;
+      }
+      input:focus { border-color: var(--primary); box-shadow: 0 0 0 6px var(--ring); }
+
+      .stack { display: flex; flex-direction: column; gap: 10px; }
+      .row { display: flex; align-items: center; gap: 10px; }
+
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 10px 8px; font-size: 14px; }
+      thead th { color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+      tbody tr { border-bottom: 1px solid var(--border); }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        border: 1px solid var(--border);
+      }
+      .status-success { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+      .status-pending { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+      .status-failed { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+
+      /* Alerts */
+      .alert { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); }
+      .alert-success { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+      .alert-error { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+      .hidden { display: none !important; }
+
+      .limit-display { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <!-- Header -->
+    <div class="app-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <div class="logo">EW</div>
+          <h1>E‑Wallet</h1>
+          <span id="headerLimit" class="badge" title="Current max daily withdrawal limit">
+            Limit: <span class="limit-display" id="headerLimitValue">$500.00</span>
+          </span>
+        </div>
+        <div class="nav">
+          <button id="toClientBtn" class="btn">Client Dashboard</button>
+          <button id="aviatorTrigger" class="btn ghost" title="Click 5x">AVIATOR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="container" id="appRoot">
+      <!-- CLIENT VIEW (default) -->
+      <section id="clientView" class="stack">
+        <div class="grid">
+          <div class="stack">
+            <div class="card">
+              <h3>Authentication</h3>
+              <div class="row">
+                <div class="field" style="flex: 1;">
+                  <label for="userIdInput">Client ID</label>
+                  <input type="text" id="userIdInput" placeholder="Enter admin-generated Client ID" />
+                </div>
+                <button id="loginBtn" class="btn primary" style="align-self: flex-end;">Login</button>
+              </div>
+              <p id="loginHint" class="muted" style="margin: 6px 0 8px 0;">Admin must generate a Client ID for access.</p>
+              <div id="authMessage" class="alert hidden" aria-live="polite"></div>
+            </div>
+
+            <div class="card" id="clientProfileCard" class="hidden">
+              <h3>Client Profile</h3>
+              <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div>
+                  <div class="muted">Client ID</div>
+                  <div id="clientProfileId" style="font-weight: 600;">—</div>
+                </div>
+                <div>
+                  <div class="muted">Name</div>
+                  <div id="clientProfileName" style="font-weight: 600;">—</div>
+                </div>
+                <div>
+                  <div class="muted">Country</div>
+                  <div id="clientProfileCountry" style="font-weight: 600;">—</div>
+                </div>
+                <div>
+                  <div class="muted">Phone</div>
+                  <div id="clientProfilePhone" style="font-weight: 600;">—</div>
+                </div>
+              </div>
+              <p class="muted" id="clientProfileHint" style="margin: 8px 0 0 0;">Login with a valid Client ID to view details.</p>
+            </div>
+
+            <div class="card" id="balanceCard">
+              <h3>Current Balance</h3>
+              <div style="font-size: 32px; font-weight: 800; letter-spacing: 0.5px;">
+                <span id="currentBalance">$1,500.00</span>
+              </div>
+              <p class="muted" style="margin: 6px 0 0 0;">Balance shown is set by admin for this client.</p>
+            </div>
+
+            <div class="card" id="withdrawCard">
+              <h3>Withdraw Funds</h3>
+              <div class="row">
+                <div class="field" style="flex: 1;">
+                  <label for="withdrawAmount">Amount to Withdraw</label>
+                  <input type="number" id="withdrawAmount" placeholder="e.g., 120" min="1" step="1" />
+                </div>
+                <div class="field" style="flex: 1;">
+                  <label for="binanceIdInput">Binance ID</label>
+                  <input type="text" id="binanceIdInput" placeholder="Enter Binance ID" />
+                </div>
+                <button id="withdrawBtn" class="btn primary" style="align-self: flex-end;">Withdraw</button>
+              </div>
+              <div id="withdrawMessage" class="alert hidden" aria-live="polite"></div>
+              <p class="muted" style="margin: 8px 0 0 0;">Max daily limit: <strong id="clientLimitText">$500.00</strong></p>
+            </div>
+
+            <div class="card" id="notificationsCard">
+              <h3>Notifications</h3>
+              <ul id="notificationsList" style="margin: 0; padding-left: 18px;"></ul>
+              <p class="muted" id="notificationsEmpty" style="margin: 6px 0 0 0;">No notifications.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Recent Transactions</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="transactionsBody">
+                <!-- Filled by JS with dummy transactions -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="row" style="justify-content: space-between;">
+          <span></span>
+          <span class="muted" id="aviatorHint" style="cursor: default; user-select: none;"> </span>
+        </div>
+      </section>
+
+      <!-- ADMIN VIEW (hidden by default) -->
+      <section id="adminView" class="stack hidden">
+        <div class="grid">
+          <div class="stack">
+            <div class="card">
+              <h3>Global Withdrawal Settings</h3>
+              <div class="row">
+                <div class="field" style="flex: 1;">
+                  <label for="maxLimitInput">Set Max Daily Withdrawal Amount</label>
+                  <input type="number" id="maxLimitInput" placeholder="e.g., 500" min="1" step="1" />
+                </div>
+                <button id="saveLimitBtn" class="btn primary" style="align-self: flex-end;">Save Limit</button>
+              </div>
+              <p>Current Limit: <strong id="adminCurrentLimit">$500.00</strong></p>
+              <div id="limitSavedMsg" class="alert hidden" aria-live="polite"></div>
+            </div>
+
+            <div class="card">
+              <h3>Client Access</h3>
+              <div class="row">
+                <div class="field" style="flex: 1;">
+                  <label for="clientName">Client Name</label>
+                  <input type="text" id="clientName" placeholder="e.g., John Doe" />
+                </div>
+                <div class="field" style="flex: 1;">
+                  <label for="clientCountry">Country</label>
+                  <input type="text" id="clientCountry" placeholder="e.g., Nigeria" />
+                </div>
+              </div>
+              <div class="row">
+                <div class="field" style="flex: 1;">
+                  <label for="clientPhone">Phone Number</label>
+                  <input type="text" id="clientPhone" placeholder="e.g., +234 801 234 5678" />
+                </div>
+                <div class="field" style="flex: 1;">
+                  <label for="clientEmail">Email</label>
+                  <input type="text" id="clientEmail" placeholder="e.g., john@example.com" />
+                </div>
+                <div class="field" style="flex: 1;">
+                  <label for="clientInitialDeposit">Initial Deposit</label>
+                  <input type="number" id="clientInitialDeposit" placeholder="e.g., 500" min="0" step="1" />
+                </div>
+              </div>
+              <div class="row">
+                <div class="field" style="flex: 1;">
+                  <label for="clientCurrentBalance">Current Balance</label>
+                  <input type="number" id="clientCurrentBalance" placeholder="e.g., 1500" min="0" step="1" />
+                </div>
+                <div class="field" style="flex: 1;">
+                  <label>&nbsp;</label>
+                  <button id="generateClientIdBtn" class="btn primary" style="width: 100%;">Create Client & Generate ID</button>
+                </div>
+              </div>
+              <div id="clientCreateMsg" class="alert hidden" aria-live="polite"></div>
+              <p class="muted" style="margin: 8px 0;">Only created clients can log in. Share the generated Client ID with the client.</p>
+              <div class="field">
+                <label>Active Clients</label>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Client ID</th>
+                      <th>Name</th>
+                      <th>Country</th>
+                      <th>Phone</th>
+                      <th>Email</th>
+                      <th>Initial Deposit</th>
+                      <th>Current Balance</th>
+                    </tr>
+                  </thead>
+                  <tbody id="clientIdList"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Pending Withdrawal Requests</h3>
+              <table>
+                <thead>
+                  <tr>
+                    <th>User ID</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="pendingBody">
+                  <!-- Filled by JS with dummy pending requests -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Admin Notes</h3>
+            <p class="muted">This is a prototype. No real payments occur. Use the controls to update the max daily withdrawal limit enforced on the client side.</p>
+          </div>
+        </div>
+
+        <div class="row" style="justify-content: space-between;">
+          <span class="muted">Return to client dashboard to test the new limit.</span>
+          <button id="clientLink" class="btn ghost">Back to Client Dashboard</button>
+        </div>
+      </section>
+
+      <!-- ADMIN LOGIN MODAL -->
+      <section id="adminModal" class="hidden" aria-hidden="true" style="position: fixed; inset: 0; display: grid; place-items: center; background: rgba(15, 23, 42, 0.45);">
+        <div class="card" style="width: 100%; max-width: 420px;">
+          <h3>Admin Sign In</h3>
+          <div class="field">
+            <label for="adminUser">Username</label>
+            <input type="text" id="adminUser" placeholder="Enter username" />
+          </div>
+          <div class="field">
+            <label for="adminPass">Password</label>
+            <input type="password" id="adminPass" placeholder="Enter password" />
+          </div>
+          <div class="row" style="justify-content: flex-end;">
+            <button id="adminCancel" class="btn">Cancel</button>
+            <button id="adminLogin" class="btn primary">Login</button>
+          </div>
+          <div id="adminAuthMsg" class="alert hidden" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // --- Simple State ---
+      const state = {
+        maxWithdrawalLimit: 500,
+        allowedClientIds: [],
+        clientsById: {},
+        notificationsByClientId: {},
+        transactions: [
+          { date: "2025-10-01", type: "Deposit", amount: 1000, status: "Success" },
+          { date: "2025-10-05", type: "Withdrawal", amount: 200, status: "Success" },
+          { date: "2025-10-10", type: "Payment", amount: 150, status: "Success" },
+          { date: "2025-10-12", type: "Withdrawal", amount: 600, status: "Failed" }
+        ],
+        pending: [
+          { userId: "user123", amount: 120, date: "2025-10-14" },
+          { userId: "user456", amount: 480, date: "2025-10-14" },
+          { userId: "user789", amount: 520, date: "2025-10-15" }
+        ],
+        loggedInUserId: null
+      };
+
+      // --- Utilities ---
+      const fmtUsd = (n) => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(n);
+
+      // --- DOM Refs ---
+      const views = {
+        client: document.getElementById('clientView'),
+        admin: document.getElementById('adminView')
+      };
+      const nav = {
+        toClientBtn: document.getElementById('toClientBtn'),
+        aviatorTrigger: document.getElementById('aviatorTrigger'),
+        aviatorHint: document.getElementById('aviatorHint'),
+        clientLink: document.getElementById('clientLink')
+      };
+      const client = {
+        userIdInput: document.getElementById('userIdInput'),
+        loginBtn: document.getElementById('loginBtn'),
+        balanceEl: document.getElementById('currentBalance'),
+        withdrawAmount: document.getElementById('withdrawAmount'),
+        binanceIdInput: document.getElementById('binanceIdInput'),
+        withdrawBtn: document.getElementById('withdrawBtn'),
+        withdrawMsg: document.getElementById('withdrawMessage'),
+        clientLimitText: document.getElementById('clientLimitText'),
+        transactionsBody: document.getElementById('transactionsBody'),
+        authMsg: document.getElementById('authMessage'),
+        profileCard: document.getElementById('clientProfileCard'),
+        profileId: document.getElementById('clientProfileId'),
+        profileName: document.getElementById('clientProfileName'),
+        profileCountry: document.getElementById('clientProfileCountry'),
+        profilePhone: document.getElementById('clientProfilePhone'),
+        profileHint: document.getElementById('clientProfileHint'),
+        notificationsList: document.getElementById('notificationsList'),
+        notificationsEmpty: document.getElementById('notificationsEmpty')
+      };
+      const admin = {
+        maxLimitInput: document.getElementById('maxLimitInput'),
+        saveLimitBtn: document.getElementById('saveLimitBtn'),
+        adminCurrentLimit: document.getElementById('adminCurrentLimit'),
+        pendingBody: document.getElementById('pendingBody'),
+        limitSavedMsg: document.getElementById('limitSavedMsg'),
+        modal: document.getElementById('adminModal'),
+        adminUser: document.getElementById('adminUser'),
+        adminPass: document.getElementById('adminPass'),
+        adminLogin: document.getElementById('adminLogin'),
+        adminCancel: document.getElementById('adminCancel'),
+        adminAuthMsg: document.getElementById('adminAuthMsg'),
+        generateClientIdBtn: document.getElementById('generateClientIdBtn'),
+        clientIdList: document.getElementById('clientIdList'),
+        clientName: document.getElementById('clientName'),
+        clientCountry: document.getElementById('clientCountry'),
+        clientPhone: document.getElementById('clientPhone'),
+        clientEmail: document.getElementById('clientEmail'),
+        clientCreateMsg: document.getElementById('clientCreateMsg'),
+        clientInitialDeposit: document.getElementById('clientInitialDeposit'),
+        clientCurrentBalance: document.getElementById('clientCurrentBalance')
+      };
+      // --- Secret/Admin Auth ---
+      let aviatorClicks = 0;
+      let isAdminAuthenticated = false;
+
+      function maybeOpenAdminLogin() {
+        aviatorClicks += 1;
+        if (aviatorClicks >= 5) {
+          aviatorClicks = 0;
+          openAdminModal();
+        }
+      }
+
+      function openAdminModal() {
+        admin.modal.classList.remove('hidden');
+        admin.modal.setAttribute('aria-hidden', 'false');
+        admin.adminUser.value = '';
+        admin.adminPass.value = '';
+        admin.adminAuthMsg.classList.add('hidden');
+        setTimeout(() => admin.adminUser.focus(), 0);
+      }
+
+      function closeAdminModal() {
+        admin.modal.classList.add('hidden');
+        admin.modal.setAttribute('aria-hidden', 'true');
+      }
+
+      function handleAdminLogin() {
+        const user = (admin.adminUser.value || '').trim();
+        const pass = (admin.adminPass.value || '').trim();
+        if (!user || !pass) {
+          admin.adminAuthMsg.textContent = 'Please enter username and password.';
+          admin.adminAuthMsg.className = 'alert alert-error';
+          admin.adminAuthMsg.classList.remove('hidden');
+          return;
+        }
+        // Prototype credentials (change as needed)
+        const ok = user === 'admin' && pass === 'Password919';
+        if (!ok) {
+          admin.adminAuthMsg.textContent = 'Invalid credentials.';
+          admin.adminAuthMsg.className = 'alert alert-error';
+          admin.adminAuthMsg.classList.remove('hidden');
+          return;
+        }
+        isAdminAuthenticated = true;
+        admin.adminAuthMsg.textContent = 'Authenticated.';
+        admin.adminAuthMsg.className = 'alert alert-success';
+        admin.adminAuthMsg.classList.remove('hidden');
+        setTimeout(() => {
+          closeAdminModal();
+          showView('admin');
+        }, 400);
+      }
+
+      const headerLimitValue = document.getElementById('headerLimitValue');
+
+      // --- View Logic ---
+      function showView(which) {
+        if (which === 'client') {
+          views.client.classList.remove('hidden');
+          views.admin.classList.add('hidden');
+        } else {
+          views.admin.classList.remove('hidden');
+          views.client.classList.add('hidden');
+        }
+      }
+
+      // --- Renderers ---
+      function renderHeaderLimit() {
+        headerLimitValue.textContent = fmtUsd(state.maxWithdrawalLimit);
+      }
+
+      function renderClient() {
+        // Show per-client current balance if logged in; otherwise show sample
+        const current = (state.loggedInUserId && state.clientsById[state.loggedInUserId]) ? state.clientsById[state.loggedInUserId].currentBalance : 1500;
+        client.balanceEl.textContent = fmtUsd(current);
+        client.clientLimitText.textContent = fmtUsd(state.maxWithdrawalLimit);
+        renderTransactions();
+        // profile display
+        if (state.loggedInUserId && state.clientsById[state.loggedInUserId]) {
+          const p = state.clientsById[state.loggedInUserId];
+          client.profileId.textContent = state.loggedInUserId;
+          client.profileName.textContent = p.name || '—';
+          client.profileCountry.textContent = p.country || '—';
+          client.profilePhone.textContent = p.phone || '—';
+          client.profileHint.classList.add('hidden');
+          // notifications for this client
+          const notes = state.notificationsByClientId[state.loggedInUserId] || [];
+          client.notificationsList.innerHTML = '';
+          notes.forEach(n => {
+            const li = document.createElement('li');
+            li.textContent = n;
+            client.notificationsList.appendChild(li);
+          });
+          client.notificationsEmpty.classList.toggle('hidden', notes.length > 0);
+          // also show initial deposit info below profile
+          if (!document.getElementById('clientInitialDepositRow')) {
+            const depositRow = document.createElement('p');
+            depositRow.id = 'clientInitialDepositRow';
+            depositRow.className = 'muted';
+            depositRow.style.margin = '8px 0 0 0';
+            depositRow.textContent = `Initial Deposit: ${fmtUsd(p.initialDeposit || 0)}`;
+            client.profileCard.appendChild(depositRow);
+          } else {
+            document.getElementById('clientInitialDepositRow').textContent = `Initial Deposit: ${fmtUsd(p.initialDeposit || 0)}`;
+          }
+        } else {
+          client.profileId.textContent = '—';
+          client.profileName.textContent = '—';
+          client.profileCountry.textContent = '—';
+          client.profilePhone.textContent = '—';
+          client.profileHint.classList.remove('hidden');
+          client.notificationsList.innerHTML = '';
+          client.notificationsEmpty.classList.remove('hidden');
+          const existing = document.getElementById('clientInitialDepositRow');
+          if (existing) existing.remove();
+        }
+      }
+
+      function renderTransactions() {
+        client.transactionsBody.innerHTML = '';
+        state.transactions.forEach(tx => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${tx.date}</td>
+            <td>${tx.type}</td>
+            <td>${fmtUsd(tx.amount)}</td>
+            <td>
+              <span class="status-pill ${tx.status === 'Success' ? 'status-success' : (tx.status === 'Failed' ? 'status-failed' : 'status-pending')}">
+                ${tx.status}
+              </span>
+            </td>
+          `;
+          client.transactionsBody.appendChild(tr);
+        });
+      }
+
+      function renderAdmin() {
+        admin.adminCurrentLimit.textContent = fmtUsd(state.maxWithdrawalLimit);
+        admin.maxLimitInput.value = '';
+
+        admin.pendingBody.innerHTML = '';
+        state.pending.forEach(req => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${req.userId}</td>
+            <td>${fmtUsd(req.amount)}</td>
+            <td>${req.date}</td>
+            <td>
+              <div class="row">
+                <button class="btn" data-action="approve">Approve</button>
+                <button class="btn" data-action="reject">Reject</button>
+              </div>
+            </td>
+          `;
+          tr.addEventListener('click', (e) => {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            const action = btn.getAttribute('data-action');
+            if (action === 'approve' || action === 'reject') {
+              // Simple prototype behavior: remove the row and show a toast-like message
+              tr.remove();
+              admin.limitSavedMsg.textContent = `Request ${action}ed.`;
+              admin.limitSavedMsg.className = 'alert alert-success';
+              setTimeout(() => { admin.limitSavedMsg.classList.add('hidden'); }, 1200);
+              // Simulate email on rejection and notify client
+              if (action === 'reject') {
+                const profile = state.clientsById[req.userId];
+                const email = profile?.email;
+                const note = email
+                  ? `Email sent to ${email}: Your withdrawal of ${fmtUsd(req.amount)} on ${req.date} was rejected.`
+                  : `Your withdrawal of ${fmtUsd(req.amount)} on ${req.date} was rejected.`;
+                if (!state.notificationsByClientId[req.userId]) state.notificationsByClientId[req.userId] = [];
+                state.notificationsByClientId[req.userId].unshift(note);
+                // if the rejected user is currently logged in, refresh notifications
+                if (state.loggedInUserId === req.userId) {
+                  renderClient();
+                }
+              }
+            }
+          });
+          admin.pendingBody.appendChild(tr);
+        });
+
+        // render client IDs
+        if (admin.clientIdList) {
+          admin.clientIdList.innerHTML = '';
+          state.allowedClientIds.forEach(id => {
+            const tr = document.createElement('tr');
+            const profile = state.clientsById[id];
+            tr.innerHTML = `
+              <td>${id}</td>
+              <td>${profile?.name || ''}</td>
+              <td>${profile?.country || ''}</td>
+              <td>${profile?.phone || ''}</td>
+              <td>${profile?.email || ''}</td>
+              <td>${profile?.initialDeposit != null ? fmtUsd(profile.initialDeposit) : ''}</td>
+              <td>${profile?.currentBalance != null ? fmtUsd(profile.currentBalance) : ''}</td>
+            `;
+            admin.clientIdList.appendChild(tr);
+          });
+        }
+      }
+
+      // --- Actions ---
+      function handleLogin() {
+        const id = (client.userIdInput.value || '').trim();
+        if (!id) {
+          client.authMsg.textContent = 'Please enter your Client ID.';
+          client.authMsg.className = 'alert alert-error';
+          client.authMsg.classList.remove('hidden');
+          return;
+        }
+        if (!state.allowedClientIds.includes(id)) {
+          client.authMsg.textContent = 'Invalid Client ID. Contact admin to generate one.';
+          client.authMsg.className = 'alert alert-error';
+          client.authMsg.classList.remove('hidden');
+          return;
+        }
+        state.loggedInUserId = id;
+        client.authMsg.textContent = `Logged in as ${state.loggedInUserId}.`;
+        client.authMsg.className = 'alert alert-success';
+        client.authMsg.classList.remove('hidden');
+        setTimeout(() => { client.authMsg.classList.add('hidden'); }, 1500);
+        // reveal profile card after successful login
+        client.profileCard.classList.remove('hidden');
+        renderClient();
+      }
+
+      function handleWithdraw() {
+        const raw = client.withdrawAmount.value;
+        const amount = Number(raw);
+        const binanceId = (client.binanceIdInput.value || '').trim();
+        if (!state.loggedInUserId) {
+          showWithdrawMessage('Please log in with a valid Client ID first.', true);
+          return;
+        }
+        if (!raw || Number.isNaN(amount) || amount <= 0) {
+          showWithdrawMessage('Please enter a valid withdrawal amount.', true);
+          return;
+        }
+        if (amount > state.maxWithdrawalLimit) {
+          showWithdrawMessage(`Error: Withdrawal amount exceeds the current limit of ${fmtUsd(state.maxWithdrawalLimit)}.`, true);
+          return;
+        }
+        if (!binanceId) {
+          showWithdrawMessage('Please enter your Binance ID.', true);
+          return;
+        }
+        // queue pending request for admin approval
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        state.pending.unshift({ userId: state.loggedInUserId, amount: amount, date: `${yyyy}-${mm}-${dd}` });
+        renderAdmin();
+
+        showWithdrawMessage(`Withdrawal request for ${fmtUsd(amount)} submitted successfully. Please wait for withdrawal approval.`, false);
+        client.withdrawAmount.value = '';
+        client.binanceIdInput.value = '';
+      }
+
+      function showWithdrawMessage(text, isError) {
+        const el = client.withdrawMsg;
+        el.textContent = text;
+        el.className = `alert ${isError ? 'alert-error' : 'alert-success'}`;
+        el.classList.remove('hidden');
+      }
+
+      function handleSaveLimit() {
+        const raw = admin.maxLimitInput.value;
+        const val = Number(raw);
+        if (!raw || Number.isNaN(val) || val <= 0) {
+          admin.limitSavedMsg.textContent = 'Please enter a valid positive amount.';
+          admin.limitSavedMsg.className = 'alert alert-error';
+          admin.limitSavedMsg.classList.remove('hidden');
+          return;
+        }
+        state.maxWithdrawalLimit = Math.floor(val);
+        renderHeaderLimit();
+        renderClient();
+        renderAdmin();
+        admin.limitSavedMsg.textContent = `Max daily withdrawal limit saved: ${fmtUsd(state.maxWithdrawalLimit)}`;
+        admin.limitSavedMsg.className = 'alert alert-success';
+        admin.limitSavedMsg.classList.remove('hidden');
+      }
+
+      // --- Events ---
+      nav.toClientBtn.addEventListener('click', () => { showView('client'); });
+      nav.aviatorTrigger.addEventListener('click', maybeOpenAdminLogin);
+      if (nav.aviatorHint) nav.aviatorHint.addEventListener('click', maybeOpenAdminLogin);
+      nav.clientLink.addEventListener('click', () => { showView('client'); });
+      client.loginBtn.addEventListener('click', handleLogin);
+      client.withdrawBtn.addEventListener('click', handleWithdraw);
+      admin.saveLimitBtn.addEventListener('click', handleSaveLimit);
+      admin.adminLogin.addEventListener('click', handleAdminLogin);
+      admin.adminCancel.addEventListener('click', closeAdminModal);
+      admin.modal.addEventListener('click', (e) => { if (e.target === admin.modal) closeAdminModal(); });
+      if (admin.generateClientIdBtn) {
+        admin.generateClientIdBtn.addEventListener('click', () => {
+          const name = (admin.clientName.value || '').trim();
+          const country = (admin.clientCountry.value || '').trim();
+          const phone = (admin.clientPhone.value || '').trim();
+          const email = (admin.clientEmail.value || '').trim();
+          const initialDeposit = Number((admin.clientInitialDeposit.value || '').trim());
+          const currentBalance = Number((admin.clientCurrentBalance.value || '').trim());
+          if (!name || !country || !phone || !email) {
+            admin.clientCreateMsg.textContent = 'Please fill name, country, phone, and email.';
+            admin.clientCreateMsg.className = 'alert alert-error';
+            admin.clientCreateMsg.classList.remove('hidden');
+            return;
+          }
+          if (Number.isNaN(initialDeposit) || Number.isNaN(currentBalance)) {
+            admin.clientCreateMsg.textContent = 'Please enter numeric values for initial deposit and current balance.';
+            admin.clientCreateMsg.className = 'alert alert-error';
+            admin.clientCreateMsg.classList.remove('hidden');
+            return;
+          }
+          const id = `CID-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+          state.allowedClientIds.unshift(id);
+          state.clientsById[id] = { name, country, phone, email, initialDeposit: Math.max(0, Math.floor(initialDeposit)), currentBalance: Math.max(0, Math.floor(currentBalance)) };
+          admin.clientCreateMsg.textContent = `Client created. ID: ${id}`;
+          admin.clientCreateMsg.className = 'alert alert-success';
+          admin.clientCreateMsg.classList.remove('hidden');
+          admin.clientName.value = '';
+          admin.clientCountry.value = '';
+          admin.clientPhone.value = '';
+          admin.clientEmail.value = '';
+          admin.clientInitialDeposit.value = '';
+          admin.clientCurrentBalance.value = '';
+          renderAdmin();
+        });
+      }
+
+      // --- Init ---
+      function init() {
+        renderHeaderLimit();
+        renderClient();
+        renderAdmin();
+        showView('client');
+      }
+      init();
+    </script>
+  </body>
+</html>
+
+
